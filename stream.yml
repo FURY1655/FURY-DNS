@@ -1,0 +1,32 @@
+name: FURY-Stream Release
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "FURY-Stream-step1-fixed.zip"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q FURY-Stream-step1-fixed.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          build-root-directory: FURY-Stream
+      - run: gradle :app:assembleDebug --stacktrace
+        working-directory: FURY-Stream
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: stream-${{ github.run_number }}
+          name: FURY-Stream Build ${{ github.run_number }}
+          body: Debug build for testing
+          files: FURY-Stream/app/build/outputs/apk/debug/*.apk
