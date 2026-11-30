@@ -1,0 +1,37 @@
+name: Build FURY-Stream
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -oq "$z"; done || true
+          if [ -f FURY-Stream/settings.gradle.kts ]; then
+            echo "DIR=FURY-Stream" >> $GITHUB_ENV
+          else
+            echo "DIR=." >> $GITHUB_ENV
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build debug APK
+        working-directory: ${{ env.DIR }}
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FURY-Stream-debug
+          path: ${{ env.DIR }}/app/build/outputs/apk/debug/*.apk
